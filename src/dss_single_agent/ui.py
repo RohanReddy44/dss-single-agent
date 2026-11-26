@@ -169,7 +169,14 @@ def app() -> None:
             else:
                 render_answer(m["turn"])
 
-    if prompt := st.chat_input("Ask about weather, mandi prices, crop advisory…"):
+    prompt = st.chat_input("Ask about weather, mandi prices, crop advisory…")
+    if session.pending_approval and not prompt:  # a booking waits for the farmer: same as typing YES / cancel
+        yes, no, _ = st.columns([1, 1, 4])
+        if yes.button("YES, confirm", type="primary"):
+            prompt = "YES"
+        elif no.button("Cancel"):
+            prompt = "Cancel"
+    if prompt:
         st.session_state.messages.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
             st.markdown(prompt)

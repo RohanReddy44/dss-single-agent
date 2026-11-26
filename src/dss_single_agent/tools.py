@@ -24,7 +24,7 @@ from typing import Any, Literal
 
 from pydantic_ai import Agent, FunctionToolset, RunContext, Tool
 
-from . import location
+from . import location, stub_apis
 from .network import NetworkError
 from .registry import CAPABILITIES, Capability, get_path
 from .state import Deps, Offer
@@ -35,7 +35,7 @@ MAX_LIST = 25  # list items shown when rendering an advertisement
 HIDDEN_KEYS = {"@context", "@type", "languages"}  # boilerplate left out of descriptions and answers
 
 # The model can only pick a registered capability.
-CapabilityName = Literal[tuple(CAPABILITIES)]  # type: ignore[valid-type]
+CapabilityName = Literal[tuple(CAPABILITIES) + tuple(stub_apis.OPERATIONS)]  # type: ignore[valid-type]
 
 
 
@@ -45,6 +45,8 @@ CapabilityName = Literal[tuple(CAPABILITIES)]  # type: ignore[valid-type]
 async def discover(ctx: RunContext[Deps], capability: CapabilityName) -> dict:  # type: ignore[valid-type]
     """Find providers on the network for a capability. Makes their tools available from your next step."""
     started = time.perf_counter()
+    if capability in stub_apis.OPERATIONS:  # hand-written provider-API tool (stub_apis.py), no network
+        return _discover_stub(ctx, capability, started)
     session, cap = ctx.deps.session, CAPABILITIES[capability]
 
     hit = capability in session.discovered
@@ -63,6 +65,17 @@ async def discover(ctx: RunContext[Deps], capability: CapabilityName) -> dict:  
         result = {"status": "ok", "capability": capability, "tools": tools, "next": "Call one of these tools next; its description says what it offers."}
     else:
         result = {"status": "no_providers", "capability": capability}
+    ctx.deps.trace.record(ctx.run_step, "discover", {"capability": capability}, result, started, capability=capability)
+    return result
+
+
+def _discover_stub(ctx: RunContext[Deps], capability: str, started: float) -> dict:
+    op = stub_apis.OPERATIONS[capability]
+    hit = capability in ctx.deps.session.apis
+    ctx.deps.session.apis.add(capability)
+    ctx.deps.trace.discover.append({"capability": capability, "cache_hit": hit})
+    result = {"status": "ok", "capability": capability, "tools": [{"name": op.tool_name, "provider": op.provider_name}],
+              "next": "Call this tool next; its description says what it needs."}
     ctx.deps.trace.record(ctx.run_step, "discover", {"capability": capability}, result, started, capability=capability)
     return result
 
@@ -370,5 +383,6 @@ def register(agent: Agent[Deps, str]) -> None:
     @agent.toolset  # re-evaluated every step, so tools appear the step after discover
     def _provider_toolset(ctx: RunContext[Deps]) -> FunctionToolset[Deps]:
         tools = provider_tools(ctx.deps.session.discovered)
+        tools += [stub_apis.make_tool(stub_apis.OPERATIONS[c]) for c in sorted(ctx.deps.session.apis)]
         ctx.deps.trace.offered[ctx.run_step] = STATIC_TOOLS + [t.name for t in tools]
         return FunctionToolset(tools)

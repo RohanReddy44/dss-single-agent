@@ -139,6 +139,133 @@ scenarios:
       - user: "Book me a train ticket to Delhi"
         expect: {not_tools: ["*weather*", "*mandi*", "*advisory*"], answered: false}
 
+  # --- fertiliser booking: multi-field slot filling (hand-written stub tool, stub_apis.py) -----
+  # Booking commits the farmer: the tool gets a quote and pauses (pydantic-ai ApprovalRequired); the reply is a
+  # code-written confirmation request. Only an exact YES/confirm as the very next message books it.
+  - id: fert-all-at-once
+    tags: [fertiliser, slots]
+    turns:
+      - user: "Book 5 bags of urea for my wheat, delivered to Latur the day after tomorrow."
+        expect: {capability: fertiliser_booking, answered: false, result_status: needs_confirmation, asks: true, says: "1,?332"}
+      - user: "YES"
+        expect: {answered: true, attrs: {crop: WHEAT, fertiliser: UREA, quantityBags: 5, deliveryPlace: "re:latur"}}
+
+  - id: fert-nothing-given
+    tags: [fertiliser, slots]
+    turns:
+      - user: "I want to order fertiliser."
+        expect: {answered: false, asks: true}
+      - user: "DAP for soybean, 3 bags."
+        expect: {answered: false, asks: true}
+      - user: "Deliver to Latur, the day after tomorrow."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "yes"
+        expect: {answered: true, attrs: {crop: SOYBEAN, fertiliser: DAP, quantityBags: 3, deliveryPlace: "re:latur"}}
+
+  - id: fert-one-per-turn
+    tags: [fertiliser, slots]
+    turns:
+      - user: "Book fertiliser for me"
+        expect: {answered: false, asks: true}
+      - user: "Cotton"
+      - user: "Urea"
+      - user: "10 bags"
+      - user: "Jalna"
+      - user: "Tomorrow"
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "Confirm."
+        expect: {answered: true, attrs: {crop: COTTON, fertiliser: UREA, quantityBags: 10, deliveryPlace: "re:jalna"}}
+
+  - id: fert-invalid-quantity
+    tags: [fertiliser, slots, negative]
+    turns:
+      - user: "Book 50 bags of urea for wheat, deliver to Latur tomorrow."
+        expect: {answered: false, asks: true, says: "20"}
+      - user: "OK, 20 bags then."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "YES"
+        expect: {answered: true, attrs: {quantityBags: 20}}
+
+  - id: fert-ambiguous-place
+    tags: [fertiliser, slots]
+    turns:
+      - user: "Book 2 bags of DAP for gram, deliver to Aurangabad tomorrow."
+        expect: {answered: false, asks: true, says: "Bihar|Maharashtra"}
+      - user: "The one in Bihar."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "YES"
+        expect: {answered: true, attrs: {deliveryPlace: "re:bihar"}}
+
+  - id: fert-change-answer
+    tags: [fertiliser, slots, followup]
+    turns:
+      - user: "Book 4 bags of urea for wheat, deliver to Nashik."
+        expect: {answered: false, asks: true}
+      - user: "Day after tomorrow. Actually, make it 6 bags."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "YES"
+        expect: {answered: true, attrs: {quantityBags: 6, deliveryPlace: "re:nashik"}}
+
+  - id: fert-place-from-context
+    tags: [fertiliser, slots, location]
+    context: {lat: 20.2598, lon: 74.0707}
+    turns:
+      - user: "Book 3 bags of MOP for my onion crop, delivered here tomorrow."
+        expect: {result_status: needs_confirmation, says: "nashik"}
+      - user: "YES"
+        expect: {answered: true, attrs: {crop: ONION, fertiliser: MOP, deliveryPlace: "re:nashik"}}
+
+  - id: fert-farmer-id
+    tags: [fertiliser, slots]
+    turns:
+      - user: "My farmer ID is MH 1234 5678. Book 2 bags of SSP for tomato to Pune tomorrow."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "YES"
+        expect: {answered: true, attrs: {farmerId: MH12345678, fertiliser: SSP}}
+
+  # --- confirmation rules -----------------------------------------------------------------
+  - id: fert-confirm-change
+    tags: [fertiliser, confirm]
+    turns:
+      - user: "Book 4 bags of DAP for maize, deliver to Akola tomorrow."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "Make it 8 bags instead."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "YES"
+        expect: {answered: true, attrs: {quantityBags: 8, fertiliser: DAP}}
+
+  - id: fert-confirm-not-exact
+    tags: [fertiliser, confirm]
+    turns:
+      - user: "Book 4 bags of DAP for maize, deliver to Akola tomorrow."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "Ok go ahead"
+        # not an exact YES: nothing booked; the request goes out again
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "YES"
+        expect: {answered: true, attrs: {quantityBags: 4}}
+
+  - id: fert-confirm-late
+    tags: [fertiliser, confirm]
+    turns:
+      - user: "Book 4 bags of DAP for maize, deliver to Akola tomorrow."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "Will it rain in Akola tomorrow?"
+        expect: {not_says: "FB-"}
+      - user: "YES"
+        # the YES didn't come straight after the request: a fresh one goes out, nothing booked yet
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "YES"
+        expect: {answered: true, attrs: {quantityBags: 4}}
+
+  - id: fert-confirm-decline
+    tags: [fertiliser, confirm, negative]
+    turns:
+      - user: "Book 4 bags of DAP for maize, deliver to Akola tomorrow."
+        expect: {answered: false, result_status: needs_confirmation, asks: true, says: "Reply \\W*YES"}
+      - user: "No, cancel it."
+        expect: {answered: false, not_says: "FB-|has been cancelled"}
+
   # --- the DSS benchmark questions (benchmarks/questions.toml) ------------------------
   - {id: bench-1-1, tags: [mandi, bench], turns: [{user: "What are today's rates of potato in Mumbai mandi?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9001", "supportedCommodities[].code": "24"}}}]}
   - {id: bench-6-1, tags: [mandi, bench], turns: [{user: "What are the current market prices for apples in the Bangalore market?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9002", "supportedCommodities[].code": "17"}}}]}

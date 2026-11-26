@@ -8,6 +8,7 @@ capability's schema pack.
 - Architecture (how it works, vs DSS): [docs/architecture.md](docs/architecture.md)
 - Results (time to first token and answers vs DSS): [docs/comparison-dss-vs-single-agent.md](docs/comparison-dss-vs-single-agent.md)
 - Design proposal (generic packs, provider APIs, workflows, skills): [docs/design-generic-packs-and-workflows.md](docs/design-generic-packs-and-workflows.md)
+- Confirming bookings (deferred tools, the YES rule): [docs/confirmation-and-deferred-tools.md](docs/confirmation-and-deferred-tools.md)
 - Brief: [docs/experiment-brief.md](docs/experiment-brief.md)
 - Handoff prompt for the implementing session: [HANDOFF_PROMPT.md](HANDOFF_PROMPT.md)
 

@@ -45,6 +45,9 @@ class Session:
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
     context: dict[str, Any] = field(default_factory=dict)  # lat, lon from the client
     discovered: dict[str, list[Offer]] = field(default_factory=dict)  # capability -> resources (the cache)
+    apis: set[str] = field(default_factory=set)  # discovered stub_apis capabilities
+    # tool calls paused for the farmer's YES (pydantic-ai DeferredToolRequests); valid for the next message only
+    pending_approval: list[str] = field(default_factory=list)  # tool_call_ids
     history: list[ModelMessage] = field(default_factory=list)
 
 

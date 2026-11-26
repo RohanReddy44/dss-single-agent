@@ -16,7 +16,7 @@ from .tools import STATIC_TOOLS
 
 WIDTH = 78
 # A reply "asks" if it has a question mark or a request for input.
-ASKS = re.compile(r"\?|\b(which|please (tell|share|specify|let me know)|need to know|let me know)\b", re.IGNORECASE)
+ASKS = re.compile(r"\?|\b(which|please (tell|share|specify|let me know|confirm)|need to know|let me know|reply \W*yes)\b", re.IGNORECASE)
 DIM, GREEN, RED, BOLD, RESET = "\033[2m", "\033[32m", "\033[31m", "\033[1m", "\033[0m"
 
 
