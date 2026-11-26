@@ -15,15 +15,15 @@ dependencies = [
 ]
 
 [project.scripts]
-agent-repl = "dss_single_agent.repl:main"
-agent-scenarios = "dss_single_agent.scenarios:main"
-agent-smoke = "dss_single_agent.smoke:main"
-agent-compare = "dss_single_agent.compare:main"
-agent-ui = "dss_single_agent.ui:main"
+agent-repl = "apps.repl:main"
+agent-scenarios = "apps.scenarios:main"
+agent-smoke = "apps.smoke:main"
+agent-compare = "apps.compare:main"
+agent-ui = "apps.ui:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dss_single_agent"]
+packages = ["src/dss_single_agent", "apps"]

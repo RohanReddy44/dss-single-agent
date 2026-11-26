@@ -31,7 +31,7 @@ See [architecture.md](architecture.md) for how the single agent works.
 - **Total:** the full answer has arrived (DSS: `turn.completed`).
 
 Each question ran once per app, one at a time, alternating which app went first. Each scenario got a fresh
-session. Runner: `uv run agent-compare` (`src/dss_single_agent/compare.py`).
+session. Runner: `uv run agent-compare` (`apps/compare.py`).
 
 **Runs**
 

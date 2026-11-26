@@ -1,4 +1,4 @@
-# Scripted scenarios = the eval set. Run: uv run python run_scenarios.py [--only <id-or-tag>] [--no-skills]
+# Scripted scenarios = the eval set. Run: uv run agent-scenarios [--only <id-or-tag>] [--quiet] [--no-skills]
 #
 # turns:   run one after another in the same session
 # history: seeded prior conversation (not run)

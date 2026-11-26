@@ -16,12 +16,12 @@ from types import SimpleNamespace
 
 from dotenv import load_dotenv
 
-from .paths import ENV_FILE
+from dss_single_agent.paths import ENV_FILE
 
-from .network import Network
-from .registry import CAPABILITIES
-from .state import Deps, Session, Trace
-from .tools import _offers, provider_tools
+from dss_single_agent.network import Network
+from dss_single_agent.registry import CAPABILITIES
+from dss_single_agent.state import Deps, Session, Trace
+from dss_single_agent.tools import _offers, provider_tools
 
 
 async def _main(capability: str, attributes: str | None, resource_id: str | None) -> None:

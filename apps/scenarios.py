@@ -1,9 +1,9 @@
 """Fire the scripted scenarios at the agent, print every step, check expectations.
 
-    uv run python run_scenarios.py                    # all scenarios
-    uv run python run_scenarios.py --only weather     # by id or tag (comma-separated)
-    uv run python run_scenarios.py --model openai-chat:dss-composer --repeat 3
-    uv run python run_scenarios.py --quiet            # summary table only
+    uv run agent-scenarios                    # all scenarios
+    uv run agent-scenarios --only weather     # by id or tag (comma-separated)
+    uv run agent-scenarios --model openai-chat:dss-composer --repeat 3
+    uv run agent-scenarios --quiet            # summary table only
 
 Writes reports/<timestamp>.json and reports/<timestamp>.md.
 """
@@ -22,16 +22,16 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-from .paths import ENV_FILE, REPORTS, SCENARIOS
+from dss_single_agent.paths import ENV_FILE, REPORTS, SCENARIOS
 
 load_dotenv(ENV_FILE)
 
-from . import observability  # noqa: E402
-from . import registry  # noqa: E402
-from .agent import DEFAULT_MODEL, build_agent, run_turn, seed_history  # noqa: E402
-from .state import Session  # noqa: E402
-from .network import Network  # noqa: E402
-from .show import BOLD, GREEN, RED, RESET, check, format_checks, format_turn, provider_calls, turn_stats  # noqa: E402
+from dss_single_agent import observability  # noqa: E402
+from dss_single_agent import registry  # noqa: E402
+from dss_single_agent.agent import DEFAULT_MODEL, build_agent, run_turn, seed_history  # noqa: E402
+from dss_single_agent.state import Session  # noqa: E402
+from dss_single_agent.network import Network  # noqa: E402
+from apps.show import BOLD, GREEN, RED, RESET, check, format_checks, format_turn, provider_calls, turn_stats  # noqa: E402
 
 SKILLS_TAG = "skills"  # or "no-skills"; set from --no-skills, tags every Langfuse trace
 

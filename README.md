@@ -85,6 +85,10 @@ is traced as `dss-single-agent` (environment `single-agent`). The dev gateway is
 
 ## Layout
 
+- **`src/dss_single_agent/`** is the core agent: prompt, tools, network client, state, tracing. It imports nothing
+  from `apps/` and has no UI or CLI code, so another front end (an API, a chat channel) can call `run_turn` directly.
+- **`apps/`** holds the entry points around it: UI, REPL, scenario runner, smoke test, DSS comparison.
+
 | Path | What |
 |---|---|
 | `config/capabilities.yaml` | capability name → schema pack + one-line summary (the only per-capability data) |
@@ -101,4 +105,6 @@ is traced as `dss-single-agent` (environment `single-agent`). The dev gateway is
 | `src/dss_single_agent/state.py` | session (history, discovery cache, pending confirmation), per-turn trace |
 | `src/dss_single_agent/network.py` | Beckn `/discover` + `/select` envelopes and client |
 | `src/dss_single_agent/observability.py` | Langfuse (OpenTelemetry) tracing |
-| `src/dss_single_agent/{ui,repl,scenarios,smoke,compare}.py` | entry points |
+| `src/dss_single_agent/{location,paths}.py` | gazetteer lookup; where config, prompts and `.env` live |
+| `apps/{ui,repl,scenarios,smoke,compare}.py` | entry points around the core (console scripts `agent-*`) |
+| `apps/show.py` | trace printer and scenario `expect` checks, shared by the entry points |

@@ -1,6 +1,6 @@
 """Printing a turn's trace, and checking a turn against a scenario's `expect`.
 
-Shared by `run.py` (REPL) and `run_scenarios.py`.
+Shared by the REPL (`agent-repl`), the scenario runner (`agent-scenarios`) and the UI.
 """
 
 from __future__ import annotations
@@ -10,9 +10,9 @@ import re
 from fnmatch import fnmatch
 from typing import Any
 
-from .agent import TurnResult
-from .registry import get_path
-from .tools import STATIC_TOOLS
+from dss_single_agent.agent import TurnResult
+from dss_single_agent.registry import get_path
+from dss_single_agent.tools import STATIC_TOOLS
 
 WIDTH = 78
 # A reply "asks" if it has a question mark or a request for input.

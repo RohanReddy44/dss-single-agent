@@ -27,14 +27,14 @@ from datetime import UTC, datetime
 import httpx
 from dotenv import load_dotenv
 
-from .paths import ENV_FILE, REPORTS
+from dss_single_agent.paths import ENV_FILE, REPORTS
 
 load_dotenv(ENV_FILE)
 
-from . import observability  # noqa: E402
-from .agent import build_agent, run_turn  # noqa: E402
-from .network import Network  # noqa: E402
-from .state import Session  # noqa: E402
+from dss_single_agent import observability  # noqa: E402
+from dss_single_agent.agent import build_agent, run_turn  # noqa: E402
+from dss_single_agent.network import Network  # noqa: E402
+from dss_single_agent.state import Session  # noqa: E402
 
 # Each scenario is one conversation; turns run in order in the same session (DSS: same sessionId, with the
 # transcript resent in `input`, as a client app does; single agent: its Session history).

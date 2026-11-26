@@ -1,8 +1,8 @@
 """Interactive REPL: ask the agent questions and watch every step.
 
-    uv run python run.py
-    uv run python run.py --lat 25.6 --lon 85.1        # with browser coordinates
-    uv run python run.py --model openai-chat:dss-composer
+    uv run agent-repl
+    uv run agent-repl --lat 25.6 --lon 85.1        # with browser coordinates
+    uv run agent-repl --model openai-chat:dss-composer
 
 Commands: /reset (new session), /history (stored messages), /quit
 """
@@ -15,16 +15,16 @@ import sys
 
 from dotenv import load_dotenv
 
-from .paths import ENV_FILE
+from dss_single_agent.paths import ENV_FILE
 
 load_dotenv(ENV_FILE)
 
-from . import observability  # noqa: E402
-from . import registry  # noqa: E402
-from .agent import build_agent, run_turn  # noqa: E402
-from .state import Session  # noqa: E402
-from .network import Network  # noqa: E402
-from .show import format_turn  # noqa: E402
+from dss_single_agent import observability  # noqa: E402
+from dss_single_agent import registry  # noqa: E402
+from dss_single_agent.agent import build_agent, run_turn  # noqa: E402
+from dss_single_agent.state import Session  # noqa: E402
+from dss_single_agent.network import Network  # noqa: E402
+from apps.show import format_turn  # noqa: E402
 
 
 def _history(session: Session) -> None:

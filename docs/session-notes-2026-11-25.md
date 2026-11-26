@@ -20,8 +20,8 @@ Nothing is committed. All work is in the working tree.
 | `src/dss_single_agent/state.py` | `Session` (history, discovery cache, context), `Offer`, `Trace`, `ToolCall`, `Deps` |
 | `src/dss_single_agent/location.py` | gazetteer lookup (`config/gazetteer.yaml`) + `nearest(lat, lon)` for device coordinates |
 | `src/dss_single_agent/observability.py` | Langfuse via OTel; root span `dss-single-agent`, session grouping, `ttft_ms` score |
-| `src/dss_single_agent/show.py` | trace printer + `expect` checks (`capability`, `tools`, `not_tools`, `attrs`, `max_steps`, `answered`, `asks`, `says`, `not_says`, `cites_source`) |
-| `src/dss_single_agent/{ui,repl,scenarios,smoke,compare}.py` | entry points (below) |
+| `apps/show.py` (was `src/dss_single_agent/show.py`) | trace printer + `expect` checks (`capability`, `tools`, `not_tools`, `attrs`, `max_steps`, `answered`, `asks`, `says`, `not_says`, `cites_source`) |
+| `apps/{ui,repl,scenarios,smoke,compare}.py` (moved out of `src/` on 2026-11-26) | entry points (below) |
 | `config/` · `schema-packs/` · `skills/` · `prompts/system.j2` · `scenarios.yaml` | data outside `src/`; packs copied from DSS `var/schema-packs` |
 
 **Commands:**

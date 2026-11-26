@@ -87,7 +87,7 @@ Read in this order: it follows one booking from quote to commit.
 | Write the request | `agent.py`, `confirmation_request`, `_label`, `_value` | renders the quote (`quantityBags` → "Quantity bags", `COTTON` → "Cotton") + `CONFIRM_LINE` |
 | Constants | `agent.py`, `CONFIRM_WORDS`, `CONFIRM_LINE`, `NOT_CONFIRMED` | the accepted words, the fixed line, what the model is told on a deny |
 | State | `src/dss_single_agent/state.py`, `Session.pending_approval` | paused tool call ids; valid for the next message only |
-| UI | `src/dss_single_agent/ui.py`, `app` | while a call is paused: **YES, confirm** / **Cancel** buttons, which send "YES" / "Cancel" as if typed |
+| UI | `apps/ui.py`, `app` | while a call is paused: **YES, confirm** / **Cancel** buttons, which send "YES" / "Cancel" as if typed |
 | Prompt | `prompts/system.j2`, Rules | call the tool as soon as every value is known (don't ask "shall I book?" first); how to handle "Not done" |
 
 The tool records `status: needs_confirmation` in the trace before raising, so the scenario check `result_status`

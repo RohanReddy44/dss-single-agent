@@ -1,7 +1,7 @@
 """Streamlit chat UI: the browser equivalent of the REPL (repl.py).
 
     uv run agent-ui
-    uv run streamlit run src/dss_single_agent/ui.py
+    uv run agent-ui     (or: uv run streamlit run apps/ui.py)
 
 Each turn runs in its own `asyncio.run(...)` with a fresh `Network()` (httpx's
 AsyncClient is bound to the loop that created it). The `Session` (history +
@@ -29,7 +29,7 @@ import streamlit as st  # noqa: E402
 from dss_single_agent import observability, registry  # noqa: E402
 from dss_single_agent.agent import DEFAULT_MODEL, TurnResult, build_agent, run_turn  # noqa: E402
 from dss_single_agent.network import Network  # noqa: E402
-from dss_single_agent.show import turn_stats  # noqa: E402
+from apps.show import turn_stats  # noqa: E402
 from dss_single_agent.state import Session  # noqa: E402
 
 MOCK_CMD = "cd ../decision-support-system && uv run --no-sync python -m tools.mock_network --port 8078"
