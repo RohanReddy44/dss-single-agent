@@ -1,0 +1,114 @@
+# resolve_location's gazetteer: name -> places [label, lat, lon].
+# The ten weather districts carry the exact DSS benchmark coordinates (benchmarks/questions.toml);
+# the rest are approximate district centres. "aurangabad" is deliberately ambiguous.
+sangli:
+- label: Sangli, Maharashtra
+  lat: 17.113762
+  lon: 74.767913
+bhandara:
+- label: Bhandara, Maharashtra
+  lat: 21.11562
+  lon: 79.763152
+jalna:
+- label: Jalna, Maharashtra
+  lat: 19.807495
+  lon: 75.980338
+kolhapur:
+- label: Kolhapur, Maharashtra
+  lat: 16.471481
+  lon: 74.158638
+akola:
+- label: Akola, Maharashtra
+  lat: 20.748005
+  lon: 77.056016
+jalgaon:
+- label: Jalgaon, Maharashtra
+  lat: 20.932545
+  lon: 75.48794
+washim:
+- label: Washim, Maharashtra
+  lat: 20.234103
+  lon: 77.216372
+nashik:
+- label: Nashik, Maharashtra
+  lat: 20.25982
+  lon: 74.070699
+latur:
+- label: Latur, Maharashtra
+  lat: 18.373766
+  lon: 76.759511
+hingoli:
+- label: Hingoli, Maharashtra
+  lat: 19.63748
+  lon: 77.100455
+patna:
+- label: Patna, Bihar
+  lat: 25.594
+  lon: 85.137
+gaya:
+- label: Gaya, Bihar
+  lat: 24.796
+  lon: 85.008
+mumbai:
+- label: Mumbai, Maharashtra
+  lat: 19.076
+  lon: 72.878
+thane:
+- label: Thane, Maharashtra
+  lat: 19.218
+  lon: 72.978
+nanded:
+- label: Nanded, Maharashtra
+  lat: 19.138
+  lon: 77.321
+amravati:
+- label: Amravati, Maharashtra
+  lat: 20.937
+  lon: 77.779
+parbhani:
+- label: Parbhani, Maharashtra
+  lat: 19.27
+  lon: 76.77
+chandrapur:
+- label: Chandrapur, Maharashtra
+  lat: 19.962
+  lon: 79.296
+yavatmal:
+- label: Yavatmal, Maharashtra
+  lat: 20.389
+  lon: 78.131
+dhule:
+- label: Dhule, Maharashtra
+  lat: 20.902
+  lon: 74.775
+pune:
+- label: Pune, Maharashtra
+  lat: 18.52
+  lon: 73.856
+bangalore:
+- label: Bengaluru, Karnataka
+  lat: 12.972
+  lon: 77.594
+bengaluru:
+- label: Bengaluru, Karnataka
+  lat: 12.972
+  lon: 77.594
+kochi:
+- label: Kochi, Kerala
+  lat: 9.931
+  lon: 76.267
+kozhikode:
+- label: Kozhikode, Kerala
+  lat: 11.259
+  lon: 75.78
+chandigarh:
+- label: Chandigarh
+  lat: 30.733
+  lon: 76.779
+aurangabad:
+- label: Aurangabad (Chhatrapati Sambhajinagar), Maharashtra
+  lat: 19.876
+  lon: 75.343
+- label: Aurangabad, Bihar
+  lat: 24.752
+  lon: 84.374

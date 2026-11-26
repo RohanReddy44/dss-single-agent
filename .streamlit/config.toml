@@ -1,0 +1,3 @@
+[runner]
+# The UI never relies on "magic" (auto-writing bare expressions); with it on, a bare `.append(...)` shows "None".
+magicEnabled = false

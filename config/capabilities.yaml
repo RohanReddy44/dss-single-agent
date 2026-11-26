@@ -1,0 +1,19 @@
+# The capabilities the agent can discover. Data only: no capability has its own code.
+#
+# name     the value the agent passes to discover(capability=...)
+# pack     schema pack folder under schema-packs/; @type, context URI, settable fields,
+#          "needs a location" and examples are all read from it (src/dss_single_agent/schema_pack.py)
+# summary  one line for the system prompt
+
+capabilities:
+  - name: weather
+    pack: WeatherObservation/v0.1
+    summary: weather forecast (rain, temperature, humidity, wind, alerts) for a location
+
+  - name: mandi
+    pack: MandiPrice/v0.1
+    summary: market (mandi) prices of a commodity at a market
+
+  - name: advisory
+    pack: KnowledgeAdvisory/v0.1
+    summary: crop advice (seed rate, fertilizer, pests, diseases, irrigation, weeds) for a named crop

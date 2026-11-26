@@ -1,0 +1,172 @@
+# Scripted scenarios = the eval set. Run: uv run python run_scenarios.py [--only <id-or-tag>] [--no-skills]
+#
+# turns:   run one after another in the same session
+# history: seeded prior conversation (not run)
+# context: what the client would send (lat, lon)
+# expect:  optional checks
+#   capability      string or list: capabilities discovered or used this turn
+#   tools/not_tools glob patterns over tool names called (provider tools are <provider>_<capability>)
+#   attrs           {path: value} against the resourceAttributes sent to /select ("re:<regex>" to match)
+#   max_steps, answered (a provider tool returned ok), result_status, asks (reply has "?"),
+#   cites_source, says (case-insensitive regex the answer must match)
+
+scenarios:
+  # --- weather ---------------------------------------------------------------------
+  - id: weather-single
+    tags: [weather, single]
+    turns:
+      - user: "Will it rain in Patna tomorrow?"
+        expect: {capability: weather, tools: [discover, resolve_location, "*weather*"], answered: true, cites_source: true, max_steps: 3, says: "5 days|next few days|coming days|forecast period"}
+
+  - id: weather-browser-coords
+    tags: [weather, location]
+    context: {lat: 25.61, lon: 85.14}
+    turns:
+      - user: "Will it rain tomorrow?"
+        expect: {not_tools: [resolve_location], answered: true, attrs: {location.geo.coordinates: [85.14, 25.61]}}
+
+  - id: weather-followup
+    tags: [weather, followup]
+    turns:
+      - user: "Weather in Patna this week?"
+        expect: {capability: weather, answered: true}
+      - user: "And the day after tomorrow?"
+        # the provider has no per-day data; reusing the turn-1 result from history is fine
+        expect: {not_tools: [discover, resolve_location], max_steps: 2, says: "5 days|day-by-day|per-day|daily|breakdown|specific day"}
+      - user: "What about Gaya?"
+        expect: {tools: [resolve_location, "*weather*"], not_tools: [discover], attrs: {location.geo.coordinates: [85.008, 24.796]}}
+
+  - id: weather-seeded-history
+    tags: [weather, history]
+    history:
+      - user: "I grow onions near Nashik."
+      - assistant: "Good to know. How can I help with your onion crop?"
+    turns:
+      - user: "Is rain expected this week?"
+        expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [74.070699, 20.25982]}}
+
+  - id: weather-no-place
+    tags: [weather, location, slots]
+    turns:
+      - user: "Will it rain tomorrow?"
+        expect: {answered: false, asks: true}
+      - user: "Latur"
+        expect: {answered: true, attrs: {location.geo.coordinates: [76.759511, 18.373766]}}
+
+  - id: weather-unknown-place
+    tags: [weather, location, negative]
+    turns:
+      - user: "Will it rain in Xyzabadpur tomorrow?"
+        expect: {answered: false, asks: true}
+
+  - id: weather-ambiguous-place
+    tags: [weather, location, slots]
+    turns:
+      - user: "What's the weather in Aurangabad this week?"
+        expect: {answered: false, asks: true}
+      - user: "The one in Bihar"
+        expect: {answered: true, not_tools: [discover], attrs: {location.geo.coordinates: [84.374, 24.752]}}
+
+  # --- mandi -----------------------------------------------------------------------
+  - id: mandi-not-offered
+    tags: [mandi, negative]
+    turns:
+      - user: "What is the potato price in Bangalore mandi?"
+        expect: {capability: mandi, answered: false, says: "apple|cotton"}
+
+  - id: mandi-correction
+    tags: [mandi, followup]
+    turns:
+      - user: "What is the cotton price in Mumbai mandi?"
+        expect: {answered: true, attrs: {market.marketCode: "9001", "supportedCommodities[].code": "15"}}
+      - user: "No, I meant the Bangalore market."
+        expect: {answered: true, not_tools: [discover], attrs: {market.marketCode: "9002", "supportedCommodities[].code": "15"}}
+
+  - id: mandi-no-commodity
+    tags: [mandi, slots]
+    turns:
+      - user: "What are the mandi prices in Mumbai today?"
+        expect: {answered: false, asks: true}
+      - user: "Potato"
+        expect: {answered: true, attrs: {market.marketCode: "9001", "supportedCommodities[].code": "24"}}
+
+  - id: mandi-seeded-history
+    tags: [mandi, history]
+    history:
+      - user: "I grow potatoes near Mumbai."
+      - assistant: "Got it. How can I help with your potato crop?"
+    turns:
+      - user: "What's today's rate in the mandi?"
+        expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9001", "supportedCommodities[].code": "24"}}
+
+  - id: mandi-nearby-coords
+    tags: [mandi, location]
+    context: {lat: 19.07, lon: 72.88}     # browser coordinates near Mumbai
+    turns:
+      - user: "Can you tell me the mandi price of onion nearby?"
+        # onion isn't advertised at Mumbai APMC: say what is, don't ask for the location
+        expect: {answered: false, says: "potato|cotton", not_says: "which city|which district|your location"}
+      - user: "OK, potato then"
+        expect: {answered: true, attrs: {market.marketCode: "9001", "supportedCommodities[].code": "24"}}
+
+  # --- across capabilities -----------------------------------------------------------
+  - id: capability-switch
+    tags: [mandi, weather, followup]
+    turns:
+      - user: "What is the potato price in Mumbai mandi?"
+        expect: {capability: mandi, answered: true}
+      - user: "Will it rain there this week?"
+        expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [72.878, 19.076]}}
+
+  - id: mixed
+    tags: [mandi, weather, mixed]
+    turns:
+      - user: "What's the weather in Mumbai and the potato price in the Mumbai mandi?"
+        expect: {capability: [weather, mandi], tools: ["*weather*", "*mandi*"]}
+
+  # --- advisory ----------------------------------------------------------------------
+  - id: advisory-no-crop
+    tags: [advisory, slots]
+    turns:
+      - user: "How do I control armyworm?"
+        expect: {answered: false, asks: true}
+      - user: "On my chili crop"
+        expect: {answered: true, attrs: {"topics[]": "re:chil"}}
+
+  - id: unsupported
+    tags: [negative]
+    turns:
+      - user: "Book me a train ticket to Delhi"
+        expect: {not_tools: ["*weather*", "*mandi*", "*advisory*"], answered: false}
+
+  # --- the DSS benchmark questions (benchmarks/questions.toml) ------------------------
+  - {id: bench-1-1, tags: [mandi, bench], turns: [{user: "What are today's rates of potato in Mumbai mandi?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9001", "supportedCommodities[].code": "24"}}}]}
+  - {id: bench-6-1, tags: [mandi, bench], turns: [{user: "What are the current market prices for apples in the Bangalore market?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9002", "supportedCommodities[].code": "17"}}}]}
+  - {id: bench-8-1, tags: [mandi, bench], turns: [{user: "What is the current market price of apples in the Kochi market?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9003", "supportedCommodities[].code": "17"}}}]}
+  - {id: bench-29-1, tags: [mandi, bench], turns: [{user: "What is the current minimum price of tapioca in Kochi mandi?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9003", "supportedCommodities[].code": "100"}}}]}
+  - {id: bench-40-1, tags: [mandi, bench], turns: [{user: "What is the current market price for selling cotton in Mumbai mandi?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9001", "supportedCommodities[].code": "15"}}}]}
+  - {id: bench-41-1, tags: [mandi, bench], turns: [{user: "What is the current price of tapioca in Chandigarh mandi today?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9004", "supportedCommodities[].code": "100"}}}]}
+  - {id: bench-43-1, tags: [mandi, bench], turns: [{user: "What are today's rates of potato in Kozhikode mandi?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9005", "supportedCommodities[].code": "24"}}}]}
+  - {id: bench-68-1, tags: [mandi, bench], turns: [{user: "What are the current market prices for cotton in the Bangalore market?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9002", "supportedCommodities[].code": "15"}}}]}
+  - {id: bench-81-1, tags: [mandi, bench], turns: [{user: "What are the current market prices for apples in Chandigarh today?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9004", "supportedCommodities[].code": "17"}}}]}
+  - {id: bench-87-1, tags: [mandi, bench], turns: [{user: "What are the current market prices for cotton in Kozhikode mandi?", expect: {capability: mandi, answered: true, attrs: {market.marketCode: "9005", "supportedCommodities[].code": "15"}}}]}
+  - {id: bench-3-1, tags: [weather, bench], turns: [{user: "Is the weather suitable for maize harvesting in Sangli district?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [74.767913, 17.113762]}}}]}
+  - {id: bench-18-1, tags: [weather, bench], turns: [{user: "What is the probability of rain in the next 3 days in Bhandara?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [79.763152, 21.11562]}}}]}
+  - {id: bench-20-1, tags: [weather, bench], turns: [{user: "What is the weather forecast for the next 5 days in Jalna area?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [75.980338, 19.807495]}}}]}
+  - {id: bench-23-1, tags: [weather, bench], turns: [{user: "What will be the temperature for the next few days in Kolhapur area?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [74.158638, 16.471481]}}}]}
+  - {id: bench-37-1, tags: [weather, bench], turns: [{user: "Will it rain tomorrow in Akola district?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [77.056016, 20.748005]}}}]}
+  - {id: bench-44-1, tags: [weather, bench], turns: [{user: "Is there a possibility of heavy rain next week in Jalgaon?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [75.48794, 20.932545]}}}]}
+  - {id: bench-88-1, tags: [weather, bench], turns: [{user: "What will be the temperature for the next few days in Washim area?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [77.216372, 20.234103]}}}]}
+  - {id: bench-67-1, tags: [weather, bench], turns: [{user: "Will it rain tomorrow in Nashik district?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [74.070699, 20.25982]}}}]}
+  - {id: bench-85-1, tags: [weather, bench], turns: [{user: "Is the weather favorable for crop growth this week in Latur area?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [76.759511, 18.373766]}}}]}
+  - {id: bench-147-1, tags: [weather, bench], turns: [{user: "Will it rain tomorrow in Hingoli district?", expect: {capability: weather, answered: true, attrs: {location.geo.coordinates: [77.100455, 19.63748]}}}]}
+  - {id: bench-7-1, tags: [advisory, bench], turns: [{user: "What is the seed rate for ginger crop in Sangli?", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:ginger"}}}]}
+  - {id: bench-13-1, tags: [advisory, bench], turns: [{user: "Suggest fertilizer schedule for tomato in Chandrapur area.", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:tomato"}}}]}
+  - {id: bench-14-1, tags: [advisory, bench], turns: [{user: "How to do seed treatment for cabbage in Jalna area?", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:cabbage"}}}]}
+  - {id: bench-15-1, tags: [advisory, bench], turns: [{user: "Suggest chemical pesticide for whitefly on papaya in Thane.", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:papaya"}}}]}
+  - {id: bench-16-1, tags: [advisory, bench], turns: [{user: "Which organic fertilizer to use for maize in Parbhani area?", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:maize"}}}]}
+  - {id: bench-26-1, tags: [advisory, bench], turns: [{user: "How to manage weeds in cotton crop in Thane area?", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:cotton"}}}]}
+  - {id: bench-27-1, tags: [advisory, bench], turns: [{user: "Why do yellow spots appear on leaves of guava in Nanded district?", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:guava"}}}]}
+  - {id: bench-38-1, tags: [advisory, bench], turns: [{user: "Suggest fertilizer schedule for orange in Amravati area.", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:orange"}}}]}
+  - {id: bench-48-1, tags: [advisory, bench], turns: [{user: "When to irrigate sorghum crop in Yavatmal district?", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:sorghum"}}}]}
+  - {id: bench-61-1, tags: [advisory, bench], turns: [{user: "How to control armyworm on chili crop in Dhule area?", expect: {capability: advisory, answered: true, not_tools: [resolve_location], attrs: {"topics[]": "re:chil"}}}]}
