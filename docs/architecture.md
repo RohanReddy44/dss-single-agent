@@ -1,8 +1,9 @@
 # Single-agent DSS: architecture
 
-**Status:** working experiment (2026-11-25). It runs against DSS's mock network and the real OAN network.
+**Status:** working experiment (updated 2026-11-26). It runs against DSS's mock network and the real OAN network.
 **Related:** [experiment-brief.md](experiment-brief.md) (the original brief) ·
-[comparison-dss-vs-single-agent.md](comparison-dss-vs-single-agent.md) (measured results)
+[comparison-dss-vs-single-agent.md](comparison-dss-vs-single-agent.md) (measured results) ·
+[confirmation-and-deferred-tools.md](confirmation-and-deferred-tools.md) (multi-field forms and booking confirmation)
 
 The single agent answers a farmer's question with **one LLM agent loop and a handful of tools**, instead of
 DSS's fixed intent → discovery → planner → composer pipeline. It talks to the Beckn network directly
@@ -329,4 +330,58 @@ is the Responses API, which breaks when tools appear mid-run), the network base 
 | Provider rules missing from the pack (validity window, one commodity per request) | an optional skill, or a provider error the agent reads and recovers from; better fixed upstream in the pack (DSS TODO #55) |
 | Gazetteer instead of a geocoder | fine for the experiment; "nearby" uses the nearest gazetteer place to the device coordinates |
 | Scenario runner marks answers from history as "not answered" | the classification needs to count a grounded answer from history |
-| Not in v0 | moderation gate, forms/OTP, translation, PII redaction, the `/v1/turns` HTTP contract |
+| Forms and confirmation | done for one hand-written stub (fertiliser booking): slot filling, and an exact-YES confirmation enforced in code; see [confirmation-and-deferred-tools.md](confirmation-and-deferred-tools.md). OTP workflows (grievance) are next |
+| Not in v0 | moderation gate, translation, PII redaction, the `/v1/turns` HTTP contract |
+
+---
+
+## 10. How we got here
+
+The decisions behind today's design, in order, so they aren't relitigated.
+
+1. **Typed tools, then generic tools.** Weather started as a typed tool (lat/lon). Per-capability code was ruled
+   out, so every provider tool became generic: `resource_id` (enum of advertised ids) + `attributes` (object).
+2. **Skills, then schema packs.** Per-capability skill files scored 45/45 on the mock, but skills go stale when a
+   schema changes. Advertisements alone scored 4/45 (the agent guessed shapes such as `{"commodity": "24"}`).
+   The request shape now comes from the **schema pack** (`profile.json`, `attributes.yaml`, examples): 36/46.
+3. **Skills became optional**, for provider quirks a pack can't express. Only `skills/mandi.md` exists (the
+   validity window rules from DSS PR #188), preferred over a time rule in the generic prompt.
+4. **Generic rules ported from DSS's planner skill** (`prompts/planner/en/skills/provider-invocation.md`): pick codes
+   from advertised lists; write free text yourself (name the subject, never copy provider categories); read the
+   whole conversation.
+5. **Checks in code before `/select`:** fields must be settable in the pack (else `invalid` + `did_you_mean`);
+   values must be in the resource's **advertised lists** (lists only, as in DSS: constraining advertised scalars
+   wrongly blocked `validity`).
+6. **Fills in code:** `["23"]` → `[{"code": "23"}]`; the whole advertised object that identifies the chosen
+   resource (e.g. `market`); structural fields from the pack (`@context`, `@type`, `informationMode`, `subjectCategories`).
+7. **Tool descriptions show nested JSON templates**, not flat dotted paths. This removed the
+   `supportedCommodities` nesting slips; the first try is now correct.
+8. **Device coordinates → nearest gazetteer place** in the prompt ("near Mumbai"), which fixed "mandi price nearby".
+9. **English only** for now.
+10. **Forms and confirmation** (2026-11-26): a hand-written provider-API tool (fertiliser booking) shaped like a
+    future generated one; the LLM decides how many fields to ask per turn; bookings pause with pydantic-ai deferred
+    tools and only an exact YES as the next message commits them.
+
+---
+
+## 11. Gotchas
+
+Things that cost time once. Setup problems (ports, `uv run --no-sync`, model choice) are in the README's
+troubleshooting table.
+
+| Gotcha | Fix |
+|---|---|
+| pydantic-ai 2.x `openai:` is the **Responses API**; it sends an `additional_tools` item when tools appear mid-run, and vLLM behind LiteLLM returns 400 | use `openai-chat:` (Chat Completions), as DSS does |
+| `run.usage` is a property, not a method | – |
+| `Tool.from_schema` skips argument validation | the `resource_id` enum isn't enforced by pydantic-ai, so code checks it |
+| `load_dotenv()` without a path fails when Python reads from stdin (`find_dotenv`) | pass the path: `load_dotenv(ENV_FILE)` |
+| Streamlit "magic" renders bare expressions (a stray `None` appeared) | `.streamlit/config.toml` `magicEnabled=false`; `agent-ui` also passes the flag |
+| Streaming moved model time inside the request node, breaking per-step timing | time each `node.stream()` |
+| Langfuse v4 is events-only: `GET /api/public/traces` and scores GET return 404 | read `/api/public/v2/observations`; scores are POST only |
+| Langfuse maps pydantic-ai's `time_to_first_chunk` to per-generation TTFT | no span patching needed |
+| The **real network** needs a DSS-style envelope: `senderId`, `receiverId` (the host for discover, `bppId` for select), `networkId`, `bppUri`; commitment `status: {descriptor: {code: DRAFT}}`; offer id `offer:open-data`; `resourceAttributes.@context` | built in `network.py` and `tools._with_structure` |
+| Real Agmarknet needs a **validity window**, **exactly one commodity** per request, and the whole `market` object (numeric district, state code) | the mandi skill + the resource-object fill; the agent splits requests after reading the provider error |
+| Real weather answers with **one resource per day** | `network.select` returns a list |
+| Real Agmarknet: a today-only window gives an upstream 400 (data lags by days); some markets always 502; occasional 403 | provider-side |
+| DSS's `.env.local` is `export …` lines and must be sourced; a commented-out `DSS_GATEWAY_URL` makes plain model names fail ("Unknown model… cerebras:") | set `DSS_GATEWAY_URL` to the gateway and use plain model names |
+| pydantic-ai deferred tools: a paused call stays in the history as a tool call with no result | the next run must settle it with `deferred_tool_results` (approve or `ToolDenied`); a denial can carry the farmer's new message in the same request |

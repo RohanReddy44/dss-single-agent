@@ -14,46 +14,68 @@ capability's schema pack.
 
 ## Run
 
+The usual way: the **real network through a port-forward**, and the **UI**. The DSS mock network is only for working
+offline or without cluster access (see [Other ways to run](#other-ways-to-run)).
+
 ### Prerequisites
 
 - [uv](https://docs.astral.sh/uv/) (Python 3.14 is pinned in `.python-version`; uv installs it)
 - An OpenAI-compatible LLM gateway and key (the shared dev LiteLLM, or the local DSS gateway)
-- A network to call: the DSS mock (a sibling checkout `../decision-support-system`), or the real network
-  through a kubectl port-forward
+- `kubectl` access to the dev Kubernetes cluster, for the port-forward to the network (ask the team for the
+  namespace, pod, port and network host id)
 
 ### 1. Install and configure
 
 ```bash
 uv sync
-cp .env.example .env      # then fill in OPENAI_BASE_URL, OPENAI_API_KEY, SINGLE_AGENT_MODEL
+cp .env.example .env
 ```
 
-`.env.example` explains every variable. Variables already set in your shell win over `.env`.
+Fill in `.env` (`.env.example` explains every variable):
+- the LLM: `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `SINGLE_AGENT_MODEL`
+- the network: `NETWORK_BASE_URL=http://127.0.0.1:9000/consumer`, and `NETWORK_SENDER_ID` / `NETWORK_HOST_ID` set
+  to the network host id
 
-### 2. Start a network
+### 2. Port-forward the network
 
-**Mock network** (default, `NETWORK_BASE_URL=http://127.0.0.1:8078`), from the DSS repo. Use `--no-sync`:
-a plain `uv run` there hangs syncing the spacy model.
+Keep this running in its own terminal:
+```bash
+kubectl port-forward -n <namespace> <network-adapter-pod> 9000:<adapter-port>
+```
+
+### 3. Start the UI
+
+```bash
+uv run agent-ui           # http://localhost:8501
+```
+
+A browser chat that shows each turn's steps, tool calls and timings. Things to try:
+- "Will it rain in Patna tomorrow?" · "Onion price in Pune mandi?" · "How do I control whitefly?"
+- **Booking with confirmation:** "Book 4 bags of DAP for maize, deliver to Akola tomorrow". The agent asks for
+  anything missing, then shows a quote. Only a reply of exactly **YES** (or `confirm`, or the YES button) books it;
+  see [docs/confirmation-and-deferred-tools.md](docs/confirmation-and-deferred-tools.md). The booking is a local
+  stub (`stub_apis.py`), so it works even when the network is down.
+
+With Langfuse keys set, every turn is traced as `dss-single-agent` (environment `single-agent`).
+
+## Other ways to run
+
+### Mock network (offline)
+
+DSS's mock network, from a sibling checkout `../decision-support-system`. Use `--no-sync`: a plain `uv run`
+there hangs syncing the spacy model.
 ```bash
 cd ../decision-support-system && uv run --no-sync python -m tools.mock_network --port 8078
 ```
-
-**Real network**: port-forward the network adapter (needs access to the dev Kubernetes cluster; ask the team for the namespace and pod),
-then point the agent at it, either in `.env` or per command:
+Then set `NETWORK_BASE_URL=http://127.0.0.1:8078` (no sender or host id needed), in `.env` or per command.
+Variables set in your shell win over `.env`, so you can switch without editing it:
 ```bash
-kubectl port-forward -n <namespace> <network-adapter-pod> 9000:<adapter-port>
-
-NETWORK_BASE_URL=http://127.0.0.1:9000/consumer NETWORK_SENDER_ID=network-host.example \
-NETWORK_HOST_ID=network-host.example uv run agent-ui
+NETWORK_BASE_URL=http://127.0.0.1:8078 uv run agent-ui
 ```
 
-The fertiliser booking is a local stub (`stub_apis.py`) and works with either network. Weather, mandi and
-advisory go to the network.
-
-### 3. Use it
+### Other commands
 
 ```bash
-uv run agent-ui                                   # browser chat with per-turn trace, http://localhost:8501
 uv run agent-repl                                 # terminal REPL; --lat/--lon, --model, --no-skills; /reset /history /quit
 uv run agent-scenarios --only weather             # scenarios by id or tag; --quiet, --repeat N, --model, --no-skills
 uv run agent-smoke mandi                          # print a generated tool from a live discover, no LLM
@@ -61,26 +83,20 @@ uv run agent-smoke weather '{"location":{"geo":{"type":"Point","coordinates":[77
 uv run agent-compare --only q-                    # DSS vs single agent (needs DSS running at --dss, default :8077)
 ```
 
-Things to try in the UI or REPL:
-- "Will it rain in Patna tomorrow?" · "Onion price in Pune mandi?" · "How do I control whitefly?"
-- **Booking with confirmation:** "Book 4 bags of DAP for maize, deliver to Akola tomorrow". The agent asks for
-  anything missing, then shows a quote. Only a reply of exactly **YES** (or `confirm`, or the YES button in the
-  UI) books it; see [docs/confirmation-and-deferred-tools.md](docs/confirmation-and-deferred-tools.md).
+Each scenario run writes `reports/<timestamp>.json` and `.md` (git-ignored). The dev gateway is shared: run a few
+scenarios (`--only <ids or tags>`) rather than the whole set. The scenario checks were written against the mock;
+on the real network some fail for provider reasons (outages, stale data).
 
-Each scenario run writes `reports/<timestamp>.json` and `.md` (git-ignored). With Langfuse keys set, every turn
-is traced as `dss-single-agent` (environment `single-agent`). The dev gateway is shared: run a few scenarios
-(`--only <ids or tags>`) rather than the whole set.
-
-### Troubleshooting
+## Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
-| `Mock network not reachable at …` | start the mock (step 2), or set `NETWORK_BASE_URL` to the network you use |
-| `/discover 404` | something else is on that port (`lsof -nP -iTCP:8078 -sTCP:LISTEN`); start the mock on a free port and set `NETWORK_BASE_URL` |
+| `Network not reachable at …` | start the port-forward (step 2) or the mock, and check `NETWORK_BASE_URL` |
+| `/discover 404` | something else is on that port (e.g. `lsof -nP -iTCP:9000 -sTCP:LISTEN`); use a free port and update `NETWORK_BASE_URL` |
 | `uv run` in the DSS repo hangs | use `uv run --no-sync` |
 | 400 mentioning `additional_tools` | model id uses `openai:`; use `openai-chat:<model>` |
 | tool calls rejected by the model | `qwen3.5-27b` on the dev gateway has tool calling off; use `gemma-4-31b-it` |
-| `kubectl` fails with `AssumeRole … AccessDenied` | refresh your cloud credentials for the dev cluster |
+| `kubectl` fails with `AssumeRole … AccessDenied`, or the port-forward stops | refresh your cloud credentials for the dev cluster and restart the port-forward |
 | real network: Agmarknet 502/403, weather `/select 502` | provider-side; retry later |
 
 ## Layout

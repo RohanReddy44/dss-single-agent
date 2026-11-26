@@ -46,8 +46,10 @@ async def _main() -> None:
 
     net = Network()
     if not await net.ping():
-        sys.exit(f"Mock network not reachable at {net.base_url}. Start it:\n"
-                 "  cd ../decision-support-system && uv run --no-sync python -m tools.mock_network --port 8078")
+        sys.exit(f"Network not reachable at {net.base_url} (NETWORK_BASE_URL). Start one:\n"
+                 "  real network: kubectl port-forward -n <namespace> <network-adapter-pod> 9000:<adapter-port>\n"
+                 "  mock network: cd ../decision-support-system && uv run --no-sync python -m tools.mock_network --port 8078\n"
+                 "  (see README, Run)")
     registry.use_skills(not a.no_skills)
     traced = observability.setup()
     agent = build_agent(a.model)

@@ -32,7 +32,12 @@ from dss_single_agent.network import Network  # noqa: E402
 from apps.show import turn_stats  # noqa: E402
 from dss_single_agent.state import Session  # noqa: E402
 
-MOCK_CMD = "cd ../decision-support-system && uv run --no-sync python -m tools.mock_network --port 8078"
+START_CMDS = (
+    "# real network (keep running):\n"
+    "kubectl port-forward -n <namespace> <network-adapter-pod> 9000:<adapter-port>\n"
+    "# or the DSS mock:\n"
+    "cd ../decision-support-system && uv run --no-sync python -m tools.mock_network --port 8078"
+)
 
 
 # --- turn logic (no Streamlit; callable from a plain script) ------------------------
@@ -147,8 +152,8 @@ def app() -> None:
             _new_session()
         ok, base_url = asyncio.run(_ping())
         if not ok:
-            st.error(f"Mock network not reachable at {base_url}. Start it:")
-            st.code(MOCK_CMD, language="bash")
+            st.error(f"Network not reachable at {base_url} (NETWORK_BASE_URL). Start one:")
+            st.code(START_CMDS, language="bash")
         st.caption(f"session {st.session_state.session.id} · langfuse {'on' if traced else 'off'}")
 
     if st.session_state.get("skills") != skills:

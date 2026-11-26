@@ -498,7 +498,19 @@ sequenceDiagram
 | Answers sometimes much longer than DSS's (slower full answer on advisory) | – | a length or format rule per channel (web vs voice vs SMS) |
 | Not in v0 | moderation gate, translation, PII redaction on input, `/v1/turns` adapter | needed before any side-by-side in production |
 
-### 10.3 Open questions
+### 10.3 Related discussions
+
+- **Glossary source.** DSS's `schemes.csv` was considered as the glossary and rejected: it is India- and
+  scheme-specific, while the glossary should be an optional, per-deployment file of aliases and local terms (§6.4).
+- **MCP.** Runtime tool generation is essentially MCP `tools/list`, and capability mapping is a registry search.
+  An option: one "OAN network MCP server" in front of Beckn, so any agent can use the network; providers could
+  move to their own MCP servers later. Measure the extra hop with `agent-compare` before deciding.
+- **Beckn.** The team broadly feels it adds engineering cost while the same team writes all the adapters;
+  leadership backs it as OAN's "N×N interoperability, not owned by a single organization" building block. Suggested
+  position: keep Beckn as the network standard, but contain it behind one tool layer so it stops driving product
+  design, and measure direct-adapter vs Beckn paths before arguing either way.
+
+### 10.4 Open questions
 
 1. `schema_api_url` per catalog or per resource?
 2. Do provider APIs also define their **response** shapes fully, or only requests? We assume both, plus the
